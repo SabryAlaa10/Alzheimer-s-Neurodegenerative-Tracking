@@ -737,6 +737,11 @@ async function sendStudyForAnalysis(file) {
 
 function parseAgentSections(text) {
   if (!text) return {};
+  // The agent often wraps headers in markdown bold (e.g. "1. **Short Answer:**") and may
+  // use a colon after the header - strip markdown emphasis so the header regexes below
+  // match regardless of formatting, without touching the body text's own wording.
+  const clean = text.replace(/\*\*/g, '').replace(/__/g, '');
+
   const headers = [
     { key: 'short_answer', re: /^\s*1[.)]\s*short answer/im },
     { key: 'cv_observations', re: /^\s*2[.)]\s*cv observations/im },
@@ -747,7 +752,7 @@ function parseAgentSections(text) {
     { key: 'guideline_terms', re: /^\s*7[.)]\s*relevant guideline terms/im }
   ];
   const matches = headers
-    .map(h => ({ key: h.key, m: text.match(h.re) }))
+    .map(h => ({ key: h.key, m: clean.match(h.re) }))
     .filter(h => h.m)
     .map(h => ({ key: h.key, index: h.m.index }))
     .sort((a, b) => a.index - b.index);
@@ -755,8 +760,8 @@ function parseAgentSections(text) {
   const sections = {};
   matches.forEach((h, i) => {
     const start = h.index;
-    const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
-    const chunk = text.slice(start, end).replace(/^[^\n]*\n/, '').trim();
+    const end = i + 1 < matches.length ? matches[i + 1].index : clean.length;
+    const chunk = clean.slice(start, end).replace(/^[^\n]*\n/, '').replace(/^:\s*/, '').trim();
     sections[h.key] = chunk;
   });
   return sections;
@@ -821,7 +826,20 @@ function renderAnalysisResults(data) {
 
   const strokePositive = stroke.top_finding && !strokeIsNormal;
   const alzAdvanced = /moderate|severe/i.test(alzStage);
-  document.getElementById('differentialNote').style.display = (strokePositive && alzAdvanced) ? 'flex' : 'none';
+  const strokeFlagsHemorrhagic = (stroke.detected_classes || []).some(c => /hemorrhagic/i.test(c));
+  const modelsDisagreeOnHemorrhage = strokeFlagsHemorrhagic && hem.hemorrhage_present === false;
+
+  const diffNote = document.getElementById('differentialNote');
+  const diffText = document.getElementById('differentialText');
+  if (modelsDisagreeOnHemorrhage) {
+    diffText.textContent = "The stroke model classified this scan as showing a hemorrhagic stroke pattern, while the dedicated hemorrhage-detection model found no hemorrhage above threshold. These two models disagree on hemorrhage presence — this conflict should be resolved by radiologist review before any thrombolysis decision, not by the pipeline.";
+    diffNote.style.display = 'flex';
+  } else if (strokePositive && alzAdvanced) {
+    diffText.textContent = "The stroke model and the Alzheimer's model returned findings that may point in different directions. This is exactly the differential the physician needs to resolve — see Clinical Interpretation below.";
+    diffNote.style.display = 'flex';
+  } else {
+    diffNote.style.display = 'none';
+  }
 
   const rawText = (data.agent_analysis && data.agent_analysis.raw_text) || '';
   const sections = parseAgentSections(rawText);
