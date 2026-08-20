@@ -3,11 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NeuroGuard AI — Stroke &amp; CAA Decision Support</title>
+<title>NeuroGuard AI — Stroke, Hemorrhage &amp; Alzheimer's Decision Support</title>
 <style>
 /* ============================================================
    DESIGN TOKENS — Clinical Authority Palette
-   (shared with CDC Opioid Guideline Assistant)
    ============================================================ */
 :root{
   --navy-950:#071A33;
@@ -19,6 +18,8 @@
   --teal-100:#E4F5F4;
   --amber-500:#C97A1E;
   --amber-100:#FBF0E1;
+  --violet-500:#6E56CF;
+  --violet-100:#EFEAFB;
   --critical-600:#B3261E;
   --critical-100:#FBEAE9;
   --white:#FFFFFF;
@@ -46,6 +47,7 @@
   --line:#1F3350;
   --teal-100:#0F2E2C;
   --amber-100:#2B2013;
+  --violet-100:#211C3A;
   --critical-100:#2B1513;
   --shadow-1: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px -10px rgba(0,0,0,.55);
   --shadow-2: 0 24px 48px -22px rgba(0,0,0,.7);
@@ -60,6 +62,7 @@ body{
 h1,h2,h3{ font-family:var(--font-display); margin:0; }
 p{ margin:0; }
 button{ font-family:inherit; }
+input,select{ font-family:inherit; }
 .mono{ font-family:var(--font-mono); }
 
 /* ============================================================
@@ -96,37 +99,35 @@ button{ font-family:inherit; }
 [data-theme="dark"] .theme-toggle .icon-moon{ display:block; }
 
 /* ============================================================
-   PANEL 1 — PATIENT OVERVIEW BANNER (sticky)
+   PATIENT CONTEXT BAR — real inputs, sent to the backend as-is
    ============================================================ */
-.patient-banner{
+.context-bar{
   position:sticky; top:57px; z-index:55;
   background:var(--navy-800); color:#fff;
-  padding:12px clamp(14px,3vw,32px);
-  display:flex; flex-wrap:wrap; align-items:center; gap:22px;
+  padding:10px clamp(14px,3vw,32px);
+  display:flex; flex-wrap:wrap; align-items:flex-end; gap:16px;
   border-bottom:1px solid rgba(255,255,255,.08);
 }
-.pb-id{ display:flex; flex-direction:column; gap:2px; }
-.pb-id .name{ font-size:14px; font-weight:700; }
-.pb-id .meta{ font-size:11.5px; color:rgba(255,255,255,.65); }
-.pb-divider{ width:1px; height:30px; background:rgba(255,255,255,.15); }
-.pb-stat{ display:flex; flex-direction:column; gap:2px; min-width:96px; }
-.pb-stat .label{ font-size:10px; text-transform:uppercase; letter-spacing:.6px; color:rgba(255,255,255,.55); font-weight:700; }
-.pb-stat .value{ font-size:14px; font-weight:700; }
-.pb-timer{
-  display:flex; align-items:center; gap:8px; padding:6px 14px; border-radius:999px;
+.ctx-field{ display:flex; flex-direction:column; gap:4px; min-width:96px; }
+.ctx-field label{ font-size:9.5px; text-transform:uppercase; letter-spacing:.6px; color:rgba(255,255,255,.6); font-weight:700; }
+.ctx-field input, .ctx-field select{
+  font-size:12.5px; font-weight:600; color:#fff; background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.18); border-radius:7px; padding:6px 8px; width:100%;
+}
+.ctx-field input::placeholder{ color:rgba(255,255,255,.35); }
+.ctx-field.checkish{ flex-direction:row; align-items:center; gap:7px; padding-bottom:6px; }
+.ctx-field.checkish input{ width:16px; height:16px; accent-color:var(--teal-400); }
+.ctx-field.checkish label{ font-size:11.5px; text-transform:none; letter-spacing:0; color:rgba(255,255,255,.85); font-weight:600; }
+.ctx-timer{
+  display:flex; align-items:center; gap:8px; padding:6px 14px; border-radius:999px; margin-left:auto;
   background:rgba(15,158,150,.18); border:1px solid rgba(44,166,164,.5);
 }
-.pb-timer.warn{ background:rgba(201,122,30,.2); border-color:rgba(201,122,30,.6); }
-.pb-timer .dot{ width:7px; height:7px; border-radius:50%; background:var(--teal-400); animation:pulse-dot 2s infinite; }
-.pb-timer.warn .dot{ background:var(--amber-500); }
+.ctx-timer.warn{ background:rgba(201,122,30,.2); border-color:rgba(201,122,30,.6); }
+.ctx-timer .dot{ width:7px; height:7px; border-radius:50%; background:var(--teal-400); animation:pulse-dot 2s infinite; }
+.ctx-timer.warn .dot{ background:var(--amber-500); }
 @keyframes pulse-dot{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
-.pb-timer .value{ font-family:var(--font-mono); font-size:14px; font-weight:700; }
-.pb-timer .label{ font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:rgba(255,255,255,.7); }
-.pb-badges{ display:flex; gap:6px; flex-wrap:wrap; }
-.pb-flag{
-  font-size:10.5px; font-weight:700; padding:4px 9px; border-radius:6px;
-  background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.16);
-}
+.ctx-timer .value{ font-family:var(--font-mono); font-size:14px; font-weight:700; }
+.ctx-timer .label{ font-size:9.5px; text-transform:uppercase; letter-spacing:.5px; color:rgba(255,255,255,.7); }
 
 /* ============================================================
    SECTION NAV (jump links)
@@ -172,16 +173,16 @@ main{ max-width:1360px; margin:0 auto; padding:22px clamp(14px,3vw,32px) 60px; d
 }
 .chip.teal{ background:var(--teal-100); color:var(--teal-500); }
 .chip.amber{ background:var(--amber-100); color:var(--amber-500); }
+.chip.violet{ background:var(--violet-100); color:var(--violet-500); }
 .chip.critical{ background:var(--critical-100); color:var(--critical-600); }
 .chip.neutral{ background:var(--line); color:var(--ink-600); }
 .confidence{
   font-family:var(--font-mono); font-size:11px; font-weight:700; color:var(--ink-600);
   background:var(--bg-app); border:1px solid var(--line); padding:2px 7px; border-radius:6px;
 }
-.confidence.low{ color:var(--amber-500); border-color:rgba(201,122,30,.35); }
 
 /* ============================================================
-   PANEL 2 — IMAGING
+   PANEL — IMAGING / UPLOAD
    ============================================================ */
 .upload-zone{
   border:1.5px dashed var(--line); border-radius:var(--radius-md);
@@ -218,9 +219,7 @@ main{ max-width:1360px; margin:0 auto; padding:22px clamp(14px,3vw,32px) 60px; d
 .run-analysis-btn:disabled{ opacity:.5; cursor:not-allowed; box-shadow:none; }
 .pipeline-status{ display:none; flex-direction:column; gap:8px; }
 .pipeline-status.show{ display:flex; }
-.pipeline-step{
-  display:flex; align-items:center; gap:10px; font-size:12px; color:var(--ink-400);
-}
+.pipeline-step{ display:flex; align-items:center; gap:10px; font-size:12px; color:var(--ink-400); }
 .pipeline-step .ps-dot{
   width:16px; height:16px; border-radius:50%; border:2px solid var(--line); flex:none;
   display:grid; place-items:center;
@@ -237,139 +236,64 @@ main{ max-width:1360px; margin:0 auto; padding:22px clamp(14px,3vw,32px) 60px; d
   border:1px solid rgba(179,38,30,.25); padding:9px 12px; border-radius:8px;
 }
 .upload-error.show{ display:block; }
-.imaging-grid{ display:grid; grid-template-columns:2fr 1fr; gap:18px; }
-.viewer{
-  background:#050B14; border-radius:var(--radius-md); position:relative; overflow:hidden;
-  aspect-ratio:4/3; display:flex; flex-direction:column;
-}
-.viewer-toolbar{
-  display:flex; align-items:center; justify-content:space-between; gap:8px;
-  padding:8px 12px; background:rgba(255,255,255,.04); border-bottom:1px solid rgba(255,255,255,.08);
-}
-.seq-tabs{ display:flex; gap:4px; }
-.seq-tab{
-  font-size:11px; font-weight:700; color:rgba(255,255,255,.55); background:transparent;
-  border:1px solid rgba(255,255,255,.12); padding:4px 10px; border-radius:6px; cursor:pointer;
-}
-.seq-tab.active{ background:var(--teal-500); color:#fff; border-color:var(--teal-500); }
-.overlay-toggle{
-  display:flex; align-items:center; gap:6px; font-size:11px; color:rgba(255,255,255,.7); font-weight:600;
-}
-.switch{ width:32px; height:18px; border-radius:999px; background:rgba(255,255,255,.18); position:relative; cursor:pointer; }
-.switch.on{ background:var(--teal-500); }
-.switch::after{ content:''; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; transition:transform .2s ease; }
-.switch.on::after{ transform:translateX(14px); }
-.viewer-canvas{
-  flex:1; position:relative; display:grid; place-items:center;
-  background:
-    radial-gradient(ellipse at 50% 45%, #1a2b3d 0%, #0a141f 55%, #050b14 100%);
-}
-.brain-mock{ width:62%; opacity:.92; }
-.lesion-marker{
-  position:absolute; width:9px; height:9px; border-radius:50%;
-  background:var(--teal-400); box-shadow:0 0 0 4px rgba(44,166,164,.25);
-}
-.lesion-marker.low{ background:var(--amber-500); box-shadow:0 0 0 4px rgba(201,122,30,.22); }
-.infarct-outline{
-  position:absolute; border:2px solid var(--navy-700); border-radius:38% 42% 45% 40%;
-  background:rgba(32,82,149,.18);
-}
-.viewer-footer{
-  padding:8px 12px; display:flex; justify-content:space-between; align-items:center;
-  font-size:10.5px; color:rgba(255,255,255,.5); border-top:1px solid rgba(255,255,255,.08);
-}
 
-.findings-side{ display:flex; flex-direction:column; gap:14px; }
-.finding-card{ background:var(--bg-app); border:1px solid var(--line); border-radius:var(--radius-sm); padding:13px 14px; }
-.finding-card .fc-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
-.finding-card .fc-head span.title{ font-size:12.5px; font-weight:700; color:var(--ink-900); }
-.dist-bar{ display:flex; height:8px; border-radius:999px; overflow:hidden; margin:8px 0 6px; }
-.dist-bar .lobar{ background:var(--teal-500); }
-.dist-bar .deep{ background:var(--navy-700); }
-.dist-legend{ display:flex; gap:14px; font-size:11px; color:var(--ink-600); }
-.dist-legend .sw{ display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:5px; }
+.empty-state{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  padding:40px 20px; text-align:center; color:var(--ink-400);
+}
+.empty-state svg{ width:34px; height:34px; opacity:.5; }
+.empty-state p{ font-size:12.5px; max-width:320px; line-height:1.6; }
 
-.lesion-list{ display:flex; flex-direction:column; gap:7px; max-height:150px; overflow-y:auto; padding-right:2px; }
-.lesion-row{
+.study-preview{
+  display:flex; gap:14px; align-items:center; padding:14px; margin-bottom:18px;
+  border:1px solid var(--line); border-radius:var(--radius-md); background:var(--bg-app);
+}
+.study-preview img{ width:64px; height:64px; object-fit:cover; border-radius:9px; background:#0B1620; flex:none; }
+.study-preview .sp-meta strong{ display:block; font-size:13px; color:var(--ink-900); }
+.study-preview .sp-meta span{ font-size:11.5px; color:var(--ink-400); }
+
+.model-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+.model-card{ border:1px solid var(--line); border-radius:var(--radius-md); padding:16px; background:var(--bg-app); display:flex; flex-direction:column; gap:12px; }
+.model-card .mc-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.model-card .mc-title{ font-size:12.5px; font-weight:700; color:var(--ink-900); }
+.model-card .mc-source{ font-size:10px; color:var(--ink-400); margin-top:2px; line-height:1.4; }
+.mc-status{ font-size:14px; font-weight:700; padding:7px 12px; border-radius:8px; display:inline-block; align-self:flex-start; }
+.gauge-row{ display:flex; align-items:center; gap:10px; }
+.gauge-track{ flex:1; height:8px; border-radius:999px; background:var(--line); overflow:hidden; }
+.gauge-fill{ height:100%; border-radius:999px; transition:width .5s ease; }
+.gauge-val{ font-family:var(--font-mono); font-size:11.5px; font-weight:700; color:var(--ink-600); min-width:34px; text-align:right; }
+.mc-detail-list{ display:flex; flex-direction:column; gap:6px; }
+.mc-detail-row{
   display:flex; justify-content:space-between; align-items:center; gap:8px;
-  font-size:12px; padding:6px 8px; border-radius:6px; background:var(--bg-card); border:1px solid var(--line);
+  font-size:11.5px; padding:6px 8px; border-radius:6px; background:var(--bg-card); border:1px solid var(--line);
 }
-.lesion-row .loc{ color:var(--ink-900); font-weight:600; }
-.lesion-row.muted{ opacity:.6; }
-.ai-caveat{
-  display:flex; gap:6px; align-items:flex-start; font-size:10.5px; color:var(--ink-400);
-  padding-top:6px; margin-top:2px; border-top:1px dashed var(--line);
-}
+.mc-detail-row .loc{ color:var(--ink-900); font-weight:600; }
+.mc-footnote{ font-size:10.5px; color:var(--ink-400); line-height:1.5; }
 
 /* ============================================================
-   PANEL 3 — LONGITUDINAL
+   CLINICAL INTERPRETATION / EVIDENCE / SUMMARY (agent-derived text)
    ============================================================ */
-.longit-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px; }
-.longit-viewer{ background:#050B14; border-radius:var(--radius-md); aspect-ratio:4/3; position:relative; overflow:hidden; }
-.longit-label{
-  position:absolute; top:8px; left:8px; font-size:10.5px; font-weight:700; color:#fff;
-  background:rgba(0,0,0,.4); padding:3px 9px; border-radius:6px; letter-spacing:.3px;
+.agent-section{ display:flex; flex-direction:column; gap:10px; }
+.agent-section h3{ font-size:13.5px; font-weight:700; color:var(--ink-900); }
+.agent-section .body-text{ font-size:13.5px; line-height:1.75; color:var(--ink-600); white-space:pre-line; }
+.differential-note{
+  display:flex; gap:10px; padding:12px 14px; border-radius:var(--radius-sm);
+  background:var(--violet-100); border:1px solid rgba(110,86,207,.25); font-size:12px; color:var(--ink-600); line-height:1.6;
 }
-.reg-quality{
-  display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700; color:var(--teal-500);
-  background:var(--teal-100); padding:5px 12px; border-radius:999px; margin-bottom:14px;
-}
-.trend-chart{ width:100%; height:120px; }
-.delta-card{
-  margin-top:14px; padding:14px 16px; border-radius:var(--radius-sm);
-  background:var(--teal-100); border:1px solid rgba(15,158,150,.25); font-size:13px; color:var(--navy-900);
-  line-height:1.6;
-}
-[data-theme="dark"] .delta-card{ color:var(--ink-900); }
+.differential-note svg{ width:16px; height:16px; color:var(--violet-500); flex:none; margin-top:1px; }
 
-/* ============================================================
-   PANEL 4 — CLINICAL INTERPRETATION
-   ============================================================ */
-.interp-grid{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-.interp-card{ border:1px solid var(--line); border-radius:var(--radius-md); padding:18px; background:var(--bg-app); }
-.interp-card h3{ font-size:14px; font-weight:700; color:var(--ink-900); margin-bottom:10px; }
-.interp-card .big-tag{ display:inline-block; font-size:14px; font-weight:700; padding:7px 14px; border-radius:8px; margin-bottom:10px; }
-.big-tag.teal{ background:var(--teal-100); color:var(--teal-500); }
-.big-tag.amber{ background:var(--amber-100); color:var(--amber-500); }
-.criteria-list{ list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:6px; }
-.criteria-list li{ font-size:12.5px; color:var(--ink-600); padding-left:16px; position:relative; }
-.criteria-list li::before{ content:'—'; position:absolute; left:0; color:var(--teal-500); }
-.contra-row{
-  display:flex; justify-content:space-between; align-items:center; gap:10px;
-  padding:9px 0; border-bottom:1px dashed var(--line); font-size:12.5px;
-}
-.contra-row:last-child{ border-bottom:none; }
-.contra-row .src{ font-size:10.5px; color:var(--ink-400); }
-
-/* ============================================================
-   PANEL 5 — RAG EVIDENCE (collapsible)
-   ============================================================ */
 .evidence-toggle-row{ display:flex; justify-content:flex-end; padding:14px 20px 0; }
 .evidence-toggle{
   font-size:12px; font-weight:700; color:var(--teal-500); background:var(--teal-100);
   border:1px solid rgba(15,158,150,.25); padding:7px 14px; border-radius:999px; cursor:pointer;
   display:flex; align-items:center; gap:6px;
 }
-.evidence-drawer{ display:none; padding:16px 20px 20px; flex-direction:column; gap:12px; }
-.evidence-drawer.open{ display:flex; }
-.evidence-card{ border:1px solid var(--line); border-radius:var(--radius-sm); padding:13px 15px; background:var(--bg-app); }
-.evidence-card .ec-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; }
-.evidence-card .src-name{ font-size:12.5px; font-weight:700; color:var(--navy-800); }
-[data-theme="dark"] .evidence-card .src-name{ color:var(--teal-400); }
-.evidence-card p{ font-size:12.5px; color:var(--ink-600); line-height:1.6; }
-.evidence-sub{ font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--ink-400); margin:6px 0 8px; }
+.evidence-toggle:disabled{ opacity:.5; cursor:not-allowed; }
+.evidence-drawer{ display:none; padding:16px 20px 20px; }
+.evidence-drawer.open{ display:block; }
+.evidence-drawer .body-text{ font-size:13px; line-height:1.75; color:var(--ink-600); white-space:pre-line; }
 
-/* ============================================================
-   PANEL 6 — DECISION SUMMARY
-   ============================================================ */
-.summary-head-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
-.summary-text{ font-size:14px; line-height:1.75; color:var(--ink-900); }
-.summary-text .cite{ font-size:10.5px; vertical-align:super; color:var(--teal-500); font-weight:700; cursor:pointer; }
 .followup-list{ margin:16px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px; }
-.followup-list li{
-  font-size:13px; color:var(--ink-600); padding:10px 12px; background:var(--bg-app);
-  border-left:3px solid var(--teal-500); border-radius:0 8px 8px 0;
-}
 .signoff-strip{
   margin-top:18px; padding:14px 16px; border-radius:var(--radius-sm);
   background:var(--navy-900); color:#fff; display:flex; align-items:center; justify-content:space-between;
@@ -382,25 +306,9 @@ main{ max-width:1360px; margin:0 auto; padding:22px clamp(14px,3vw,32px) 60px; d
 }
 
 /* ============================================================
-   PANEL 7 — FUTURE MODULE
-   ============================================================ */
-.future-panel{ border:1.5px dashed var(--line); background:transparent; }
-.future-body{ display:flex; align-items:center; gap:18px; padding:26px 20px; flex-wrap:wrap; }
-.future-icon{
-  width:52px; height:52px; border-radius:12px; background:var(--line); display:grid; place-items:center; flex:none;
-  color:var(--ink-400);
-}
-.future-icon svg{ width:26px; height:26px; }
-.future-copy h3{ font-size:14.5px; font-weight:700; color:var(--ink-600); }
-.future-copy p{ font-size:12.5px; color:var(--ink-400); margin-top:4px; max-width:560px; line-height:1.6; }
-.future-badges{ display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
-
-/* ============================================================
    FOOTER
    ============================================================ */
-.disclaimer-footer{
-  max-width:1360px; margin:0 auto; padding:0 clamp(14px,3vw,32px) 40px;
-}
+.disclaimer-footer{ max-width:1360px; margin:0 auto; padding:0 clamp(14px,3vw,32px) 40px; }
 .disclaimer-box{
   display:flex; gap:10px; padding:14px 16px; border-radius:var(--radius-sm);
   background:var(--amber-100); border:1px solid rgba(201,122,30,.3); font-size:11.5px; color:var(--ink-600); line-height:1.6;
@@ -411,19 +319,17 @@ main{ max-width:1360px; margin:0 auto; padding:22px clamp(14px,3vw,32px) 60px; d
    RESPONSIVE
    ============================================================ */
 @media (max-width:920px){
-  .imaging-grid, .longit-grid, .interp-grid{ grid-template-columns:1fr; }
-  .patient-banner{ top:53px; }
+  .model-grid{ grid-template-columns:1fr; }
+  .context-bar{ top:53px; }
+  .ctx-timer{ margin-left:0; }
   .section-nav{ top:auto; position:static; }
 }
-button:focus-visible, a:focus-visible{ outline:2px solid var(--teal-500); outline-offset:2px; }
+button:focus-visible, a:focus-visible, input:focus-visible{ outline:2px solid var(--teal-500); outline-offset:2px; }
 @media (prefers-reduced-motion:reduce){ *{ animation:none !important; } }
 </style>
 </head>
 <body>
 
-<!-- ============================================================
-     APP HEADER
-     ============================================================ -->
 <header class="app-header">
   <div class="brand">
     <div class="brand-mark">
@@ -431,7 +337,7 @@ button:focus-visible, a:focus-visible{ outline:2px solid var(--teal-500); outlin
     </div>
     <div class="brand-text">
       <h1>NeuroGuard AI</h1>
-      <p>Multimodal Stroke &amp; CAA Decision Support</p>
+      <p>Stroke, Hemorrhage &amp; Alzheimer's Decision Support</p>
     </div>
   </div>
   <div class="header-right">
@@ -443,67 +349,69 @@ button:focus-visible, a:focus-visible{ outline:2px solid var(--teal-500); outlin
   </div>
 </header>
 
-<!-- ============================================================
-     PANEL 1 — PATIENT OVERVIEW BANNER
-     ============================================================ -->
-<div class="patient-banner">
-  <div class="pb-id">
-    <span class="name">Patient ID: PT-88213 (pseudonymous)</span>
-    <span class="meta">72y · Female · ED Bed 4</span>
+<div class="context-bar">
+  <div class="ctx-field">
+    <label for="ctxAge">Age</label>
+    <input type="number" id="ctxAge" placeholder="e.g. 72" min="0" max="120">
   </div>
-  <div class="pb-divider"></div>
-  <div class="pb-timer" id="onsetTimer">
+  <div class="ctx-field">
+    <label for="ctxSex">Sex</label>
+    <select id="ctxSex">
+      <option value="">—</option>
+      <option value="female">Female</option>
+      <option value="male">Male</option>
+    </select>
+  </div>
+  <div class="ctx-field">
+    <label for="ctxNihss">NIHSS</label>
+    <input type="number" id="ctxNihss" placeholder="0–42" min="0" max="42">
+  </div>
+  <div class="ctx-field">
+    <label for="ctxOnset">Last known well</label>
+    <input type="datetime-local" id="ctxOnset">
+  </div>
+  <div class="ctx-field checkish">
+    <input type="checkbox" id="ctxAnticoag">
+    <label for="ctxAnticoag">Anticoagulant</label>
+  </div>
+  <div class="ctx-field checkish">
+    <input type="checkbox" id="ctxAntiplatelet">
+    <label for="ctxAntiplatelet">Antiplatelet</label>
+  </div>
+  <div class="ctx-timer" id="onsetTimer">
     <span class="dot"></span>
     <div>
       <div class="label">Time since last known well</div>
-      <div class="value" id="timerValue">02:47:16</div>
+      <div class="value" id="timerValue">—:—:—</div>
     </div>
-  </div>
-  <div class="pb-divider"></div>
-  <div class="pb-stat"><span class="label">Baseline NIHSS</span><span class="value">9</span></div>
-  <div class="pb-stat"><span class="label">Baseline cognition</span><span class="value">Intact (documented)</span></div>
-  <div class="pb-divider"></div>
-  <div class="pb-badges">
-    <span class="pb-flag">Anticoagulant: None</span>
-    <span class="pb-flag">Prior ICH: None documented</span>
   </div>
 </div>
 
-<!-- ============================================================
-     SECTION NAV
-     ============================================================ -->
 <nav class="section-nav">
-  <a href="#imaging">2 · Imaging</a>
-  <a href="#longitudinal">3 · Longitudinal</a>
-  <a href="#interpretation">4 · Clinical Interpretation</a>
-  <a href="#evidence">5 · Evidence</a>
-  <a href="#summary">6 · Decision Summary</a>
-  <a href="#future">7 · Future Module</a>
+  <a href="#imaging">1 · Imaging &amp; CV Findings</a>
+  <a href="#interpretation">2 · Clinical Interpretation</a>
+  <a href="#evidence">3 · Retrieved Guideline Evidence</a>
+  <a href="#summary">4 · Decision Summary</a>
 </nav>
 
 <main>
 
-  <!-- ============================================================
-       PANEL 2 — IMAGING
-       ============================================================ -->
   <section class="panel" id="imaging">
     <div class="panel-head">
       <div class="panel-head-left">
-        <span class="panel-num">02</span>
-        <div><span class="eyebrow">Imaging Panel</span><h2>MRI Findings — SWI / DWI / FLAIR</h2></div>
+        <span class="panel-num">01</span>
+        <div><span class="eyebrow">Imaging Panel</span><h2>Study Upload &amp; CV Model Findings</h2></div>
       </div>
       <span class="chip neutral" id="studyDateChip">No study loaded</span>
     </div>
     <div class="panel-body">
 
-      <!-- Upload zone: this is where the physician loads the study that gets
-           sent to the CV inference model, then to the RAG/synthesis layer -->
       <div class="upload-zone" id="uploadZone">
         <div class="upload-row">
           <label class="upload-drop" id="uploadDrop">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4M12 4 7 9M12 4l5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-            <span class="ud-text"><strong>Upload imaging study</strong><span>DICOM (.dcm), NIfTI (.nii/.nii.gz), or PNG/JPG for preview · drag &amp; drop or click</span></span>
-            <input type="file" id="fileInput" accept=".dcm,.nii,.nii.gz,.png,.jpg,.jpeg,image/*" hidden>
+            <span class="ud-text"><strong>Upload imaging study</strong><span>CT or MRI, PNG/JPG — drag &amp; drop or click</span></span>
+            <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,image/*" hidden>
           </label>
           <button class="run-analysis-btn" id="runAnalysisBtn" disabled>Run Analysis</button>
         </div>
@@ -515,257 +423,152 @@ button:focus-visible, a:focus-visible{ outline:2px solid var(--teal-500); outlin
         </div>
 
         <div class="pipeline-status" id="pipelineStatus">
-          <div class="pipeline-step" data-step="preprocess"><span class="ps-dot"></span>Preprocessing (registration, skull-strip, normalization)</div>
-          <div class="pipeline-step" data-step="cv"><span class="ps-dot"></span>Running CV segmentation model (microbleeds, infarct)</div>
-          <div class="pipeline-step" data-step="longitudinal"><span class="ps-dot"></span>Longitudinal registration against prior study</div>
+          <div class="pipeline-step" data-step="hemorrhage"><span class="ps-dot"></span>Running hemorrhage detection model (RSNA-trained)</div>
+          <div class="pipeline-step" data-step="stroke"><span class="ps-dot"></span>Running stroke classification model (YOLOv12)</div>
+          <div class="pipeline-step" data-step="alzheimer"><span class="ps-dot"></span>Running Alzheimer's stage classification model</div>
           <div class="pipeline-step" data-step="rag"><span class="ps-dot"></span>Retrieving guideline evidence (RAG)</div>
-          <div class="pipeline-step" data-step="synthesis"><span class="ps-dot"></span>Synthesizing decision support summary</div>
+          <div class="pipeline-step" data-step="synthesis"><span class="ps-dot"></span>Synthesizing clinical evidence assessment</div>
         </div>
 
         <div class="upload-error" id="uploadError"></div>
       </div>
 
-      <div class="imaging-grid">
-      <div class="viewer">
-        <div class="viewer-toolbar">
-          <div class="seq-tabs">
-            <button class="seq-tab active">SWI</button>
-            <button class="seq-tab">DWI</button>
-            <button class="seq-tab">FLAIR</button>
-            <button class="seq-tab">GRE</button>
-          </div>
-          <div class="overlay-toggle">AI Overlay <div class="switch on" id="overlaySwitch"></div></div>
-        </div>
-        <div class="viewer-canvas" id="viewerCanvas">
-          <svg class="brain-mock" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <ellipse cx="100" cy="100" rx="78" ry="66" fill="#16232F" stroke="#2A3D4E" stroke-width="1.5"/>
-            <path d="M40 100c8-30 30-46 60-46s52 16 60 46c-8 30-30 46-60 46s-52-16-60-46Z" fill="#101B24" opacity=".7"/>
-            <path d="M60 70c20-10 60-10 80 0M55 100c25-6 65-6 90 0M60 130c20 10 60 10 80 0" stroke="#233442" stroke-width="1.2" fill="none"/>
-          </svg>
-          <div class="infarct-outline" style="width:52px;height:44px;left:38%;top:34%;"></div>
-          <div class="lesion-marker" style="left:32%; top:38%;"></div>
-          <div class="lesion-marker" style="left:64%; top:30%;"></div>
-          <div class="lesion-marker" style="left:58%; top:62%;"></div>
-          <div class="lesion-marker" style="left:40%; top:66%;"></div>
-          <div class="lesion-marker low" style="left:70%; top:52%;"></div>
-          <div class="lesion-marker low" style="left:28%; top:56%;"></div>
-        </div>
-        <div class="viewer-footer">
-          <span>Axial · Slice 42/88</span>
-          <span>model: microbleed-unet-v2.3.1</span>
+      <div class="empty-state" id="resultsEmptyState">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+        <p>Model findings will appear here once a study has been uploaded and analyzed. Each of the three CV models runs independently on the same image.</p>
+      </div>
+
+      <div class="study-preview" id="studyPreview" style="display:none;">
+        <img id="studyPreviewImg" src="" alt="">
+        <div class="sp-meta">
+          <strong id="studyPreviewName">—</strong>
+          <span id="studyPreviewMeta">—</span>
         </div>
       </div>
 
-      <div class="findings-side">
-        <div class="finding-card">
-          <div class="fc-head"><span class="title">Microbleed Distribution</span><span class="confidence" id="distConfidence">0.74</span></div>
-          <div class="dist-bar"><div class="lobar" id="distLobarBar" style="width:83%"></div><div class="deep" id="distDeepBar" style="width:17%"></div></div>
-          <div class="dist-legend">
-            <span><i class="sw" style="background:var(--teal-500)"></i><span id="distLobarLabel">Lobar (5)</span></span>
-            <span><i class="sw" style="background:var(--navy-700)"></i><span id="distDeepLabel">Deep (1)</span></span>
+      <div class="model-grid" id="modelGrid" style="display:none;">
+
+        <div class="model-card">
+          <div class="mc-head">
+            <div>
+              <div class="mc-title">Hemorrhage Detection</div>
+              <div class="mc-source" id="hemModelName">—</div>
+            </div>
           </div>
+          <span class="mc-status" id="hemStatus">—</span>
+          <div class="gauge-row">
+            <div class="gauge-track"><div class="gauge-fill" id="hemGaugeFill" style="width:0%; background:var(--critical-600);"></div></div>
+            <span class="gauge-val" id="hemGaugeVal">—</span>
+          </div>
+          <div class="mc-detail-list" id="hemDetailList"></div>
+          <p class="mc-footnote">Detections below the engineering confidence threshold are excluded. This is an automated observation, not a radiologist-confirmed diagnosis.</p>
         </div>
 
-        <div class="finding-card">
-          <div class="fc-head"><span class="title">Per-Lesion Findings</span><span class="chip teal" id="lesionCountChip">6 total</span></div>
-          <div class="lesion-list" id="lesionList">
-            <div class="lesion-row"><span class="loc">Left frontal lobe (lobar)</span><span class="confidence">0.81</span></div>
-            <div class="lesion-row"><span class="loc">Right parietal lobe (lobar)</span><span class="confidence">0.79</span></div>
-            <div class="lesion-row"><span class="loc">Left occipital lobe (lobar)</span><span class="confidence">0.77</span></div>
-            <div class="lesion-row"><span class="loc">Right frontal lobe (lobar)</span><span class="confidence">0.68</span></div>
-            <div class="lesion-row muted"><span class="loc">Basal ganglia (deep)</span><span class="confidence low">0.58</span></div>
-            <div class="lesion-row muted"><span class="loc">Right temporal lobe (lobar)</span><span class="confidence low">0.54</span></div>
+        <div class="model-card">
+          <div class="mc-head">
+            <div>
+              <div class="mc-title">Stroke Classification</div>
+              <div class="mc-source" id="strokeModelName">—</div>
+            </div>
           </div>
-          <div class="ai-caveat">⚠ AI-assisted finding — requires radiologist confirmation before use.</div>
+          <span class="mc-status" id="strokeStatus">—</span>
+          <div class="gauge-row">
+            <div class="gauge-track"><div class="gauge-fill" id="strokeGaugeFill" style="width:0%; background:var(--teal-500);"></div></div>
+            <span class="gauge-val" id="strokeGaugeVal">—</span>
+          </div>
+          <div class="mc-detail-list" id="strokeDetailList"></div>
+          <p class="mc-footnote">Classifies Normal / Hemorrhagic Stroke / Ischemic Stroke. An automated observation, not a confirmed diagnosis.</p>
         </div>
 
-        <div class="finding-card">
-          <div class="fc-head"><span class="title">Acute Infarct</span><span class="confidence" id="infarctConfidence">0.87</span></div>
-          <p style="font-size:12.5px; color:var(--ink-600); line-height:1.6;" id="infarctText">Volume: <strong>12.4 mL</strong> · Territory: Left MCA · CT-equivalent ASPECTS: 8</p>
+        <div class="model-card">
+          <div class="mc-head">
+            <div>
+              <div class="mc-title">Alzheimer's Stage Classification</div>
+              <div class="mc-source" id="alzModelName">—</div>
+            </div>
+          </div>
+          <span class="mc-status" id="alzStatus">—</span>
+          <div class="gauge-row">
+            <div class="gauge-track"><div class="gauge-fill" id="alzGaugeFill" style="width:0%; background:var(--violet-500);"></div></div>
+            <span class="gauge-val" id="alzGaugeVal">—</span>
+          </div>
+          <p class="mc-footnote">Estimates dementia stage from a single scan. Not a substitute for longitudinal cognitive assessment.</p>
         </div>
+
       </div>
+
+      <div class="differential-note" id="differentialNote" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+        <span id="differentialText">The stroke model and the Alzheimer's model returned findings that may point in different directions. This is exactly the differential the physician needs to resolve — see Clinical Interpretation below.</span>
       </div>
+
     </div>
   </section>
 
-  <!-- ============================================================
-       PANEL 3 — LONGITUDINAL COMPARISON
-       ============================================================ -->
-  <section class="panel" id="longitudinal">
-    <div class="panel-head">
-      <div class="panel-head-left">
-        <span class="panel-num">03</span>
-        <div><span class="eyebrow">Longitudinal Comparison</span><h2>Prior vs. Current Study</h2></div>
-      </div>
-      <span class="chip neutral">Prior: 2025-11-02</span>
-    </div>
-    <div class="panel-body">
-      <span class="reg-quality">● Registration confidence: High</span>
-      <div class="longit-grid">
-        <div class="longit-viewer">
-          <span class="longit-label">PRIOR · 2025-11-02</span>
-          <div class="viewer-canvas" style="position:absolute; inset:0;">
-            <svg class="brain-mock" viewBox="0 0 200 200" fill="none"><ellipse cx="100" cy="100" rx="78" ry="66" fill="#16232F" stroke="#2A3D4E" stroke-width="1.5"/></svg>
-            <div class="lesion-marker" style="left:32%; top:38%;"></div>
-            <div class="lesion-marker" style="left:58%; top:62%;"></div>
-            <div class="lesion-marker" style="left:40%; top:66%; opacity:.35; border:1.5px dashed #888;"></div>
-          </div>
-        </div>
-        <div class="longit-viewer">
-          <span class="longit-label">CURRENT · 2026-08-19</span>
-          <div class="viewer-canvas" style="position:absolute; inset:0;">
-            <svg class="brain-mock" viewBox="0 0 200 200" fill="none"><ellipse cx="100" cy="100" rx="78" ry="66" fill="#16232F" stroke="#2A3D4E" stroke-width="1.5"/></svg>
-            <div class="lesion-marker" style="left:32%; top:38%;"></div>
-            <div class="lesion-marker" style="left:64%; top:30%; box-shadow:0 0 0 6px rgba(44,166,164,.4);"></div>
-            <div class="lesion-marker" style="left:58%; top:62%;"></div>
-          </div>
-        </div>
-      </div>
-
-      <svg class="trend-chart" viewBox="0 0 600 120" preserveAspectRatio="none">
-        <line x1="0" y1="100" x2="600" y2="100" stroke="var(--line)" stroke-width="1"/>
-        <polyline points="20,80 160,72 320,55 480,40 580,28" fill="none" stroke="var(--teal-500)" stroke-width="2.5"/>
-        <polyline points="20,95 160,93 320,90 480,88 580,88" fill="none" stroke="var(--navy-700)" stroke-width="2.5"/>
-        <circle cx="580" cy="28" r="4" fill="var(--teal-500)"/>
-        <circle cx="580" cy="88" r="4" fill="var(--navy-700)"/>
-        <text x="20" y="115" font-size="9" fill="var(--ink-400)">2024</text>
-        <text x="540" y="115" font-size="9" fill="var(--ink-400)">2026</text>
-      </svg>
-      <div class="dist-legend" style="margin-top:6px;">
-        <span><i class="sw" style="background:var(--teal-500)"></i>Microbleed count trend</span>
-        <span><i class="sw" style="background:var(--navy-700)"></i>Infarct volume trend</span>
-      </div>
-
-      <div class="delta-card">
-        <strong>Delta summary:</strong> +2 new lobar microbleeds since prior study (2025-11-02). Infarct volume newly identified (12.4 mL, acute) — not present on prior study. Distribution pattern remains lobar-predominant, consistent with prior classification.
-      </div>
-    </div>
-  </section>
-
-  <!-- ============================================================
-       PANEL 4 — CLINICAL INTERPRETATION
-       ============================================================ -->
   <section class="panel" id="interpretation">
     <div class="panel-head">
       <div class="panel-head-left">
-        <span class="panel-num">04</span>
-        <div><span class="eyebrow">Clinical Interpretation</span><h2>CAA Probability &amp; Thrombolysis Eligibility</h2></div>
+        <span class="panel-num">02</span>
+        <div><span class="eyebrow">Clinical Interpretation</span><h2>Evidence-Grounded Assessment</h2></div>
       </div>
     </div>
-    <div class="panel-body interp-grid">
-      <div class="interp-card">
-        <h3>CAA Probability — Boston Criteria v2.0</h3>
-        <span class="big-tag amber" id="caaBigTag">Probable CAA</span>
-        <span class="confidence" style="margin-left:8px;" id="caaConfidence">Moderate confidence</span>
-        <ul class="criteria-list" id="caaCriteriaList">
-          <li>≥2 strictly lobar hemorrhagic lesions detected (n=5 high-confidence)</li>
-          <li>Age ≥50 (patient: 72)</li>
-          <li>No alternative cause of hemorrhage identified</li>
-        </ul>
-        <p style="font-size:11px; color:var(--ink-400); margin-top:10px;" id="caaFootnote">1 of 6 detected lesions falls below the confidence threshold and is excluded from criteria scoring.</p>
+    <div class="panel-body">
+      <div class="empty-state" id="interpEmptyState">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+        <p>Interpretation appears here after a study is analyzed, grounded strictly in the retrieved guideline text — never the model's own outside knowledge.</p>
       </div>
-      <div class="interp-card">
-        <h3>Thrombolysis (tPA) Eligibility</h3>
-        <span class="big-tag amber" id="tpaBigTag">Relative Contraindication Present</span>
-        <div id="contraRows">
-          <div class="contra-row">
-            <span>Active intracranial hemorrhage</span>
-            <span class="chip teal">Not present</span>
-          </div>
-          <div class="contra-row">
-            <span>Lobar-predominant microbleed burden (probable CAA)</span>
-            <div><span class="chip amber">Relative</span><div class="src">AHA/ASA 2019, §5.3</div></div>
-          </div>
-          <div class="contra-row">
-            <span>Anticoagulant use</span>
-            <span class="chip teal">Not present</span>
-          </div>
+      <div id="interpContent" style="display:none; flex-direction:column; gap:18px;">
+        <div class="agent-section">
+          <h3>Interpretation</h3>
+          <p class="body-text" id="interpText">—</p>
+        </div>
+        <div class="agent-section">
+          <h3>Contraindication / Risk Classification</h3>
+          <p class="body-text" id="riskText">—</p>
+        </div>
+        <div class="agent-section">
+          <h3>Uncertainty &amp; Caveats</h3>
+          <p class="body-text" id="uncertaintyText">—</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ============================================================
-       PANEL 5 — RAG EVIDENCE
-       ============================================================ -->
   <section class="panel" id="evidence">
     <div class="panel-head">
       <div class="panel-head-left">
-        <span class="panel-num">05</span>
-        <div><span class="eyebrow">RAG Evidence Panel</span><h2>Guideline-Cited Supporting Evidence</h2></div>
+        <span class="panel-num">03</span>
+        <div><span class="eyebrow">RAG Evidence Panel</span><h2>Guideline Context Retrieved by the Model</h2></div>
       </div>
-      <span class="chip neutral" id="evidenceCountChip">3 sources retrieved</span>
     </div>
     <div class="evidence-toggle-row">
-      <button class="evidence-toggle" id="evidenceToggle">Show cited evidence ▾</button>
+      <button class="evidence-toggle" id="evidenceToggle" disabled>Show retrieved evidence ▾</button>
     </div>
     <div class="evidence-drawer" id="evidenceDrawer">
-      <div class="evidence-card">
-        <div class="ec-head"><span class="src-name">AHA/ASA 2019 · §5.3 Relative Contraindications</span><span class="chip teal">Class IIb · LOE B-NR</span></div>
-        <p>Guidance indicates that microbleed burden should prompt an individualized risk–benefit discussion rather than automatic exclusion from thrombolysis, particularly when burden is moderate and no acute hemorrhage is present.</p>
+      <div class="empty-state" id="evidenceEmptyState">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+        <p>Retrieved guideline excerpts and relevant terminology will appear here after analysis.</p>
       </div>
-      <div class="evidence-card">
-        <div class="ec-head"><span class="src-name">Boston Criteria v2.0 · Diagnostic Categories</span><span class="chip teal">Reference standard</span></div>
-        <p>Probable CAA is defined by two or more strictly lobar hemorrhagic lesions (microbleeds, macrobleeds, or cortical superficial siderosis) in a patient aged 50 or older, absent another explanatory cause.</p>
-      </div>
-      <p class="evidence-sub">Lower-confidence supporting context</p>
-      <div class="evidence-card">
-        <div class="ec-head"><span class="src-name">AHA/ASA 2019 · §4.1 General Eligibility</span><span class="chip neutral">Similarity: 0.66</span></div>
-        <p>General framework for weighing time-from-onset against imaging-based risk factors when determining thrombolysis candidacy in patients over 70.</p>
-      </div>
+      <p class="body-text" id="evidenceText" style="display:none;">—</p>
     </div>
   </section>
 
-  <!-- ============================================================
-       PANEL 6 — DECISION SUPPORT SUMMARY
-       ============================================================ -->
   <section class="panel" id="summary">
     <div class="panel-head">
       <div class="panel-head-left">
-        <span class="panel-num">06</span>
-        <div><span class="eyebrow">Decision Support Summary</span><h2>Synthesized Clinical Commentary</h2></div>
+        <span class="panel-num">04</span>
+        <div><span class="eyebrow">Decision Support Summary</span><h2>Short Answer</h2></div>
       </div>
-      <span class="big-tag amber" id="decisionBadge">Relative Contraindication</span>
     </div>
     <div class="panel-body">
-      <p class="summary-text" id="summaryText">
-        Relative contraindication identified: probable CAA (5 high-confidence lobar-predominant microbleeds, Boston Criteria v2.0<span class="cite">[1]</span>). No active hemorrhage detected (confidence 0.91). AHA/ASA guidance treats moderate microbleed burden as warranting individualized risk–benefit discussion rather than automatic exclusion from thrombolysis<span class="cite">[2]</span>. Given the newly identified acute infarct (12.4 mL, left MCA territory) and narrowing treatment window, urgent neurology consultation is recommended prior to a final tPA decision.
-      </p>
-      <ul class="followup-list" id="followupList">
-        <li>Recommend neurology consult prior to tPA administration given lobar-predominant microbleed burden.</li>
-        <li>Confirm AI-flagged low-confidence lesions (basal ganglia, right temporal) with radiologist review.</li>
-        <li>Document risk–benefit discussion with patient/family given relative contraindication status.</li>
-      </ul>
-      <div class="signoff-strip">
-        <p>This is decision-support output requiring clinician review. No finding on this dashboard is final until acknowledged below. Model version and guideline corpus version are logged with this report for audit purposes.</p>
+      <div class="empty-state" id="summaryEmptyState">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+        <p>A synthesized short answer appears here once analysis completes.</p>
+      </div>
+      <p class="body-text" id="summaryText" style="display:none;">—</p>
+      <div class="signoff-strip" id="signoffStrip" style="display:none;">
+        <p>This is decision-support output requiring clinician review. Nothing on this dashboard is final until acknowledged below.</p>
         <button class="signoff-btn">Acknowledge &amp; Attach to Chart</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============================================================
-       PANEL 7 — FUTURE ALZHEIMER'S MODULE
-       ============================================================ -->
-  <section class="panel future-panel" id="future">
-    <div class="panel-head">
-      <div class="panel-head-left">
-        <span class="panel-num" style="background:var(--ink-400);">07</span>
-        <div><span class="eyebrow" style="color:var(--ink-400);">Future Module</span><h2 style="color:var(--ink-600);">Alzheimer's &amp; Neurodegenerative Tracking</h2></div>
-      </div>
-      <span class="chip neutral">Research preview — not yet validated</span>
-    </div>
-    <div class="future-body">
-      <div class="future-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2a5 5 0 0 0-5 5c0 2 1 3 1 5 0 1.5-2 2-2 4a5 5 0 0 0 10 0c0-2-2-2.5-2-4 0-2 1-3 1-5a5 5 0 0 0-5-5Z"/></svg>
-      </div>
-      <div class="future-copy">
-        <h3>Hippocampal volumetry, atrophy tracking &amp; Fazekas scoring</h3>
-        <p>Planned Phase 2 extension reusing the existing longitudinal registration engine. Not enabled for clinical use in this release — placeholder shown for architectural continuity only.</p>
-        <div class="future-badges">
-          <span class="chip neutral">Hippocampal volume</span>
-          <span class="chip neutral">WMH burden</span>
-          <span class="chip neutral">Amyloid-PET hook</span>
-        </div>
       </div>
     </div>
   </section>
@@ -775,99 +578,57 @@ button:focus-visible, a:focus-visible{ outline:2px solid var(--teal-500); outlin
 <div class="disclaimer-footer">
   <div class="disclaimer-box">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
-    <p><strong>Decision-support disclaimer:</strong> NeuroGuard AI is an investigational decision-support interface. It does not issue autonomous diagnoses or treatment directives. All findings, confidence scores, and thresholds shown are illustrative for specification purposes and require formal clinical validation prior to deployment. Final clinical decisions remain the responsibility of the treating physician.</p>
+    <p><strong>Decision-support disclaimer:</strong> NeuroGuard AI is a hackathon research prototype. It combines three independently trained computer-vision models with a retrieval-augmented reasoning layer, but has not undergone clinical validation. It does not issue autonomous diagnoses or treatment directives. Final clinical decisions remain the responsibility of the treating physician.</p>
   </div>
 </div>
 
 <script>
-/* Theme toggle */
 const root = document.documentElement;
 document.getElementById('themeToggle').addEventListener('click', () => {
   root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
 });
 
-/* Sequence tab switching (visual only) */
-document.querySelectorAll('.seq-tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.seq-tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
-  });
-});
+const ctxAge = document.getElementById('ctxAge');
+const ctxSex = document.getElementById('ctxSex');
+const ctxNihss = document.getElementById('ctxNihss');
+const ctxOnset = document.getElementById('ctxOnset');
+const ctxAnticoag = document.getElementById('ctxAnticoag');
+const ctxAntiplatelet = document.getElementById('ctxAntiplatelet');
 
-/* AI overlay toggle */
-const overlaySwitch = document.getElementById('overlaySwitch');
-const viewerCanvas = document.getElementById('viewerCanvas');
-overlaySwitch.addEventListener('click', () => {
-  overlaySwitch.classList.toggle('on');
-  const show = overlaySwitch.classList.contains('on');
-  viewerCanvas.querySelectorAll('.lesion-marker, .infarct-outline').forEach(el => {
-    el.style.display = show ? '' : 'none';
-  });
-});
+function getPatientContext() {
+  return {
+    age: ctxAge.value ? Number(ctxAge.value) : null,
+    sex: ctxSex.value || null,
+    nihss: ctxNihss.value ? Number(ctxNihss.value) : null,
+    onsetTime: ctxOnset.value || null,
+    anticoagulant: ctxAnticoag.checked,
+    antiplatelet: ctxAntiplatelet.checked
+  };
+}
 
-/* Evidence drawer */
+const timerValue = document.getElementById('timerValue');
+const timerBox = document.getElementById('onsetTimer');
+setInterval(() => {
+  if (!ctxOnset.value) { timerValue.textContent = '—:—:—'; timerBox.classList.remove('warn'); return; }
+  const elapsedMs = Date.now() - new Date(ctxOnset.value).getTime();
+  if (elapsedMs < 0) { timerValue.textContent = '—:—:—'; return; }
+  const totalSeconds = Math.floor(elapsedMs / 1000);
+  const h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+  const m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+  const s = String(totalSeconds % 60).padStart(2, '0');
+  timerValue.textContent = `${h}:${m}:${s}`;
+  timerBox.classList.toggle('warn', elapsedMs > 3.5 * 3600 * 1000);
+}, 1000);
+
 const evidenceToggle = document.getElementById('evidenceToggle');
 const evidenceDrawer = document.getElementById('evidenceDrawer');
 evidenceToggle.addEventListener('click', () => {
   const open = evidenceDrawer.classList.toggle('open');
-  evidenceToggle.textContent = open ? 'Hide cited evidence ▴' : 'Show cited evidence ▾';
+  evidenceToggle.textContent = open ? 'Hide retrieved evidence ▴' : 'Show retrieved evidence ▾';
 });
 
-/* Live elapsed-time-from-onset counter, escalating color as window narrows */
-let elapsedSeconds = 2 * 3600 + 47 * 60 + 16; // demo starting point
-const timerValue = document.getElementById('timerValue');
-const timerBox = document.getElementById('onsetTimer');
-setInterval(() => {
-  elapsedSeconds += 1;
-  const h = String(Math.floor(elapsedSeconds / 3600)).padStart(2, '0');
-  const m = String(Math.floor((elapsedSeconds % 3600) / 60)).padStart(2, '0');
-  const s = String(elapsedSeconds % 60).padStart(2, '0');
-  timerValue.textContent = `${h}:${m}:${s}`;
-  if (elapsedSeconds > 3.5 * 3600) timerBox.classList.add('warn');
-}, 1000);
-
-/* ============================================================
-   IMAGING UPLOAD → CV MODEL → RAG PIPELINE
-   ------------------------------------------------------------
-   Point this at your own backend. The frontend never runs the
-   CV model or the RAG retrieval itself — it just uploads the
-   study and renders whatever structured JSON your pipeline
-   returns. Swap the URL below for your real inference endpoint.
-   ============================================================ */
-const INFERENCE_API_URL = "https://salehalaa10545.app.n8n.cloud/webhook/1a9fa5fe-2644-4a2b-9e48-e288c07beaca"; // production n8n webhook
-const ANALYSIS_TIMEOUT_MS = 120000; // imaging inference can take longer than a chat call
-
-/*
-  Expected multipart/form-data request sent to INFERENCE_API_URL:
-    - file:            the uploaded DICOM/NIfTI/image file
-    - patientContext:  JSON string, e.g. {"onsetTime":"...","nihss":9,"anticoagulant":false}
-
-  Expected JSON response shape (matches the structured schema in the
-  product spec, Section 4.2 — Decision Support Summary is derived
-  from this, never from raw pixel data):
-  {
-    "study_date": "2026-08-19",
-    "infarct_findings": { "present": true, "volume_ml": 12.4, "location": "Left MCA territory", "aspects": 8, "confidence": 0.87 },
-    "microbleed_findings": {
-      "count": 6, "lobar_count": 5, "deep_count": 1, "confidence": 0.74,
-      "per_lesion": [ {"location": "Left frontal lobe (lobar)", "confidence": 0.81}, ... ],
-      "boston_criteria_category": "Probable CAA"
-    },
-    "hemorrhage_findings": { "present": false, "confidence": 0.91 },
-    "tpa_eligibility": { "status": "relative_contraindication", "contraindications": [
-      {"label": "Lobar-predominant microbleed burden (probable CAA)", "severity": "relative", "source": "AHA/ASA 2019, §5.3"}
-    ]},
-    "rag_evidence": [
-      {"source": "AHA/ASA 2019 · §5.3 Relative Contraindications", "tag": "Class IIb · LOE B-NR", "text": "...", "tier": "primary"},
-      {"source": "...", "tag": "Similarity: 0.66", "text": "...", "tier": "low_confidence"}
-    ],
-    "decision_summary": {
-      "status_label": "Relative Contraindication",
-      "commentary": "...",
-      "followups": ["...", "..."]
-    }
-  }
-*/
+const INFERENCE_API_URL = "https://salehalaa10545.app.n8n.cloud/webhook/1a9fa5fe-2644-4a2b-9e48-e288c07beaca";
+const ANALYSIS_TIMEOUT_MS = 120000;
 
 const uploadDrop = document.getElementById('uploadDrop');
 const uploadZone = document.getElementById('uploadZone');
@@ -894,35 +655,21 @@ function setSelectedFile(file) {
   if (!file) return;
   selectedFile = file;
   previewName.textContent = file.name;
-  previewMeta.textContent = `${formatBytes(file.size)} · ${file.type || 'DICOM/medical image'}`;
-  if (file.type.startsWith('image/')) {
-    previewImg.src = URL.createObjectURL(file);
-  } else {
-    // .dcm / .nii files aren't natively renderable in-browser without a
-    // parsing library (e.g. cornerstone.js) — show a neutral placeholder.
-    previewImg.removeAttribute('src');
-    previewImg.style.background = '#0B1620';
-  }
+  previewMeta.textContent = `${formatBytes(file.size)} · ${file.type || 'image'}`;
+  previewImg.src = URL.createObjectURL(file);
   uploadPreview.classList.add('show');
   runAnalysisBtn.disabled = false;
   uploadError.classList.remove('show');
 }
 
-uploadDrop.addEventListener('click', (e) => { /* label already opens the file picker */ });
-fileInput.addEventListener('change', (e) => {
-  if (e.target.files[0]) setSelectedFile(e.target.files[0]);
-});
-
+fileInput.addEventListener('change', (e) => { if (e.target.files[0]) setSelectedFile(e.target.files[0]); });
 ['dragenter', 'dragover'].forEach(evt => {
   uploadZone.addEventListener(evt, (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
 });
 ['dragleave', 'drop'].forEach(evt => {
   uploadZone.addEventListener(evt, (e) => { e.preventDefault(); uploadZone.classList.remove('dragover'); });
 });
-uploadZone.addEventListener('drop', (e) => {
-  const file = e.dataTransfer.files[0];
-  if (file) setSelectedFile(file);
-});
+uploadZone.addEventListener('drop', (e) => { const file = e.dataTransfer.files[0]; if (file) setSelectedFile(file); });
 
 removeUpload.addEventListener('click', () => {
   selectedFile = null;
@@ -931,10 +678,6 @@ removeUpload.addEventListener('click', () => {
   runAnalysisBtn.disabled = true;
 });
 
-/* Simulated pipeline-stage progression while the real request is in flight.
-   Stages advance on a timer independent of the actual response — this is
-   purely a "what's happening" indicator for the clinician, not a real
-   progress percentage from the backend. */
 function runPipelineAnimation() {
   const steps = pipelineStatus.querySelectorAll('.pipeline-step');
   pipelineStatus.classList.add('show');
@@ -945,11 +688,8 @@ function runPipelineAnimation() {
     steps[i].classList.remove('active');
     steps[i].classList.add('done');
     i++;
-    if (i < steps.length) {
-      steps[i].classList.add('active');
-    } else {
-      clearInterval(interval);
-    }
+    if (i < steps.length) { steps[i].classList.add('active'); }
+    else { clearInterval(interval); }
   }, 1400);
   return () => clearInterval(interval);
 }
@@ -969,7 +709,7 @@ runAnalysisBtn.addEventListener('click', async () => {
     console.error('Analysis pipeline error:', err);
     uploadError.textContent = err.name === 'AbortError'
       ? 'Analysis is taking longer than expected. The study may still be processing — please try again shortly.'
-      : 'Something went wrong running the analysis pipeline. Please check the connection to your inference backend and try again.';
+      : 'Something went wrong running the analysis pipeline. Check the connection to your n8n backend and try again.';
     uploadError.classList.add('show');
   } finally {
     stopAnimation();
@@ -980,20 +720,9 @@ runAnalysisBtn.addEventListener('click', async () => {
 });
 
 async function sendStudyForAnalysis(file) {
-  if (!INFERENCE_API_URL || INFERENCE_API_URL === 'YOUR_INFERENCE_API_URL') {
-    // Demo fallback so the dashboard is testable before your model/RAG
-    // backend is wired up. Replace INFERENCE_API_URL above to go live.
-    await new Promise(r => setTimeout(r, 7000));
-    return DEMO_ANALYSIS_RESULT;
-  }
-
   const formData = new FormData();
   formData.append('file', file);
-  formData.append('patientContext', JSON.stringify({
-    onsetTime: null, // wire up to real patient banner data as needed
-    nihss: 9,
-    anticoagulant: false
-  }));
+  formData.append('patientContext', JSON.stringify(getPatientContext()));
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), ANALYSIS_TIMEOUT_MS);
@@ -1006,133 +735,115 @@ async function sendStudyForAnalysis(file) {
   }
 }
 
-/* Renders a structured analysis response into the existing dashboard
-   panels (Imaging, Clinical Interpretation, Evidence, Decision Summary).
-   Every field is optional-chained since backends may return partial
-   results while a model is still being trained/iterated on. */
-function renderAnalysisResults(data) {
-  // --- Imaging panel: microbleed distribution + lesion list ---
-  const mb = data.microbleed_findings;
-  if (mb) {
-    const total = mb.count ?? (mb.per_lesion || []).length;
-    const lobar = mb.lobar_count ?? 0;
-    const deep = mb.deep_count ?? 0;
-    const pct = total ? (lobar / total * 100) : 0;
-    document.getElementById('distLobarBar').style.width = pct + '%';
-    document.getElementById('distDeepBar').style.width = (100 - pct) + '%';
-    document.getElementById('distLobarLabel').textContent = `Lobar (${lobar})`;
-    document.getElementById('distDeepLabel').textContent = `Deep (${deep})`;
-    document.getElementById('distConfidence').textContent = (mb.confidence ?? '—').toString();
-    document.getElementById('lesionCountChip').textContent = `${total} total`;
+function parseAgentSections(text) {
+  if (!text) return {};
+  const headers = [
+    { key: 'short_answer', re: /^\s*1[.)]\s*short answer/im },
+    { key: 'cv_observations', re: /^\s*2[.)]\s*cv observations/im },
+    { key: 'evidence', re: /^\s*3[.)]\s*evidence from retrieved context/im },
+    { key: 'interpretation', re: /^\s*4[.)]\s*clinical interpretation/im },
+    { key: 'risk_classification', re: /^\s*5[.)]\s*contraindication/im },
+    { key: 'uncertainty', re: /^\s*6[.)]\s*uncertainty/im },
+    { key: 'guideline_terms', re: /^\s*7[.)]\s*relevant guideline terms/im }
+  ];
+  const matches = headers
+    .map(h => ({ key: h.key, m: text.match(h.re) }))
+    .filter(h => h.m)
+    .map(h => ({ key: h.key, index: h.m.index }))
+    .sort((a, b) => a.index - b.index);
 
-    const lesionList = document.getElementById('lesionList');
-    lesionList.innerHTML = '';
-    (mb.per_lesion || []).forEach(lesion => {
-      const row = document.createElement('div');
-      const low = (lesion.confidence ?? 1) < 0.6;
-      row.className = 'lesion-row' + (low ? ' muted' : '');
-      row.innerHTML = `<span class="loc">${lesion.location}</span><span class="confidence${low ? ' low' : ''}">${lesion.confidence}</span>`;
-      lesionList.appendChild(row);
-    });
-  }
-
-  // --- Imaging panel: infarct summary ---
-  const inf = data.infarct_findings;
-  if (inf) {
-    document.getElementById('infarctConfidence').textContent = (inf.confidence ?? '—').toString();
-    document.getElementById('infarctText').innerHTML =
-      inf.present
-        ? `Volume: <strong>${inf.volume_ml} mL</strong> · Territory: ${inf.location} · CT-equivalent ASPECTS: ${inf.aspects ?? '—'}`
-        : 'No acute infarct identified.';
-  }
-
-  // --- Clinical Interpretation: CAA + tPA eligibility ---
-  if (mb?.boston_criteria_category) {
-    const caaTag = document.getElementById('caaBigTag');
-    caaTag.textContent = mb.boston_criteria_category;
-    caaTag.className = 'big-tag ' + (mb.boston_criteria_category.toLowerCase().includes('probable') || mb.boston_criteria_category.toLowerCase().includes('definite') ? 'amber' : 'teal');
-  }
-  const tpa = data.tpa_eligibility;
-  if (tpa) {
-    const tpaTag = document.getElementById('tpaBigTag');
-    const labelMap = { no_contraindication: 'No Contraindication Identified', relative_contraindication: 'Relative Contraindication Present', absolute_contraindication: 'Absolute Contraindication Present' };
-    const classMap = { no_contraindication: 'teal', relative_contraindication: 'amber', absolute_contraindication: 'critical' };
-    tpaTag.textContent = labelMap[tpa.status] || tpa.status;
-    tpaTag.className = 'big-tag ' + (classMap[tpa.status] || 'amber');
-
-    const contraRows = document.getElementById('contraRows');
-    contraRows.innerHTML = '';
-    (tpa.contraindications || []).forEach(c => {
-      const row = document.createElement('div');
-      row.className = 'contra-row';
-      row.innerHTML = `<span>${c.label}</span><div><span class="chip ${c.severity === 'absolute' ? 'critical' : 'amber'}">${c.severity}</span><div class="src">${c.source || ''}</div></div>`;
-      contraRows.appendChild(row);
-    });
-    if (!(tpa.contraindications || []).length) {
-      contraRows.innerHTML = `<div class="contra-row"><span>No contraindications identified</span><span class="chip teal">Clear</span></div>`;
-    }
-  }
-
-  // --- RAG Evidence Panel ---
-  if (data.rag_evidence) {
-    const drawer = document.getElementById('evidenceDrawer');
-    document.getElementById('evidenceCountChip').textContent = `${data.rag_evidence.length} sources retrieved`;
-    const primary = data.rag_evidence.filter(e => e.tier !== 'low_confidence');
-    const low = data.rag_evidence.filter(e => e.tier === 'low_confidence');
-    drawer.innerHTML = primary.map(e => `
-      <div class="evidence-card">
-        <div class="ec-head"><span class="src-name">${e.source}</span><span class="chip teal">${e.tag || ''}</span></div>
-        <p>${e.text}</p>
-      </div>`).join('') +
-      (low.length ? `<p class="evidence-sub">Lower-confidence supporting context</p>` + low.map(e => `
-      <div class="evidence-card">
-        <div class="ec-head"><span class="src-name">${e.source}</span><span class="chip neutral">${e.tag || ''}</span></div>
-        <p>${e.text}</p>
-      </div>`).join('') : '');
-  }
-
-  // --- Decision Support Summary ---
-  const summary = data.decision_summary;
-  if (summary) {
-    document.getElementById('decisionBadge').textContent = summary.status_label;
-    document.getElementById('summaryText').innerHTML = summary.commentary;
-    document.getElementById('followupList').innerHTML = (summary.followups || []).map(f => `<li>${f}</li>`).join('');
-  }
+  const sections = {};
+  matches.forEach((h, i) => {
+    const start = h.index;
+    const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
+    const chunk = text.slice(start, end).replace(/^[^\n]*\n/, '').trim();
+    sections[h.key] = chunk;
+  });
+  return sections;
 }
 
-/* Demo response used only while INFERENCE_API_URL is unset, so the
-   dashboard is fully testable before your model/RAG backend exists. */
-const DEMO_ANALYSIS_RESULT = {
-  study_date: new Date().toISOString().slice(0, 10),
-  infarct_findings: { present: true, volume_ml: 9.8, location: "Left MCA territory", aspects: 9, confidence: 0.83 },
-  microbleed_findings: {
-    count: 4, lobar_count: 3, deep_count: 1, confidence: 0.71, boston_criteria_category: "Possible CAA",
-    per_lesion: [
-      { location: "Left frontal lobe (lobar)", confidence: 0.78 },
-      { location: "Right parietal lobe (lobar)", confidence: 0.72 },
-      { location: "Left occipital lobe (lobar)", confidence: 0.64 },
-      { location: "Thalamus (deep)", confidence: 0.55 }
-    ]
-  },
-  hemorrhage_findings: { present: false, confidence: 0.9 },
-  tpa_eligibility: {
-    status: "relative_contraindication",
-    contraindications: [{ label: "Lobar-predominant microbleed burden (possible CAA)", severity: "relative", source: "AHA/ASA 2019, §5.3" }]
-  },
-  rag_evidence: [
-    { source: "AHA/ASA 2019 · §5.3 Relative Contraindications", tag: "Class IIb · LOE B-NR", tier: "primary", text: "Microbleed burden should prompt individualized risk-benefit discussion rather than automatic exclusion, particularly with moderate burden and no acute hemorrhage." },
-    { source: "Boston Criteria v2.0 · Diagnostic Categories", tag: "Reference standard", tier: "primary", text: "Possible CAA is defined by a single strictly lobar hemorrhagic lesion in a patient aged 50 or older, absent another explanatory cause." }
-  ],
-  decision_summary: {
-    status_label: "Relative Contraindication",
-    commentary: "Relative contraindication identified: possible CAA (3 lobar-predominant microbleeds). No active hemorrhage detected. Recommend neurology consultation prior to a final tPA decision given the newly identified acute infarct.",
-    followups: [
-      "Recommend neurology consult prior to tPA administration.",
-      "Confirm AI-flagged low-confidence lesions with radiologist review.",
-      "Document risk–benefit discussion with patient/family."
-    ]
-  }
-};
+function statusChip(present, presentLabel, absentLabel) {
+  return present ? { text: presentLabel, cls: 'critical' } : { text: absentLabel, cls: 'teal' };
+}
+
+function setGauge(fillId, valId, value) {
+  const pct = Math.round((value || 0) * 100);
+  document.getElementById(fillId).style.width = pct + '%';
+  document.getElementById(valId).textContent = value != null ? Number(value).toFixed(2) : '—';
+}
+
+function renderAnalysisResults(data) {
+  const cv = data.cv_findings || {};
+
+  document.getElementById('resultsEmptyState').style.display = 'none';
+  document.getElementById('studyPreview').style.display = 'flex';
+  document.getElementById('studyPreviewImg').src = previewImg.src;
+  document.getElementById('studyPreviewName').textContent = selectedFile ? selectedFile.name : 'Uploaded study';
+  document.getElementById('studyPreviewMeta').textContent = `Analyzed ${data.study_date || ''}`;
+  document.getElementById('modelGrid').style.display = 'grid';
+
+  const hem = cv.hemorrhage_model || {};
+  document.getElementById('hemModelName').textContent = hem.model || 'Model output unavailable';
+  const hemChip = statusChip(hem.hemorrhage_present, 'Hemorrhage Detected', 'No Hemorrhage Detected');
+  const hemStatusEl = document.getElementById('hemStatus');
+  hemStatusEl.textContent = hemChip.text;
+  hemStatusEl.style.background = hemChip.cls === 'critical' ? 'var(--critical-100)' : 'var(--teal-100)';
+  hemStatusEl.style.color = hemChip.cls === 'critical' ? 'var(--critical-600)' : 'var(--teal-500)';
+  setGauge('hemGaugeFill', 'hemGaugeVal', hem.max_confidence);
+  const hemList = document.getElementById('hemDetailList');
+  hemList.innerHTML = (hem.predictions || []).length
+    ? hem.predictions.map(p => `<div class="mc-detail-row"><span class="loc">${p.class || 'finding'}</span><span class="confidence">${(p.confidence ?? 0).toFixed(2)}</span></div>`).join('')
+    : '<div class="mc-detail-row"><span class="loc">No findings above threshold</span></div>';
+
+  const stroke = cv.stroke_model || {};
+  document.getElementById('strokeModelName').textContent = stroke.model || 'Model output unavailable';
+  const strokeIsNormal = !stroke.top_finding || /normal/i.test(stroke.top_finding);
+  const strokeStatusEl = document.getElementById('strokeStatus');
+  strokeStatusEl.textContent = stroke.top_finding || 'Normal (no finding above threshold)';
+  strokeStatusEl.style.background = strokeIsNormal ? 'var(--teal-100)' : 'var(--critical-100)';
+  strokeStatusEl.style.color = strokeIsNormal ? 'var(--teal-500)' : 'var(--critical-600)';
+  setGauge('strokeGaugeFill', 'strokeGaugeVal', stroke.max_confidence);
+  const strokeList = document.getElementById('strokeDetailList');
+  strokeList.innerHTML = (stroke.predictions || []).length
+    ? stroke.predictions.map(p => `<div class="mc-detail-row"><span class="loc">${p.class || 'finding'}</span><span class="confidence">${(p.confidence ?? 0).toFixed(2)}</span></div>`).join('')
+    : '<div class="mc-detail-row"><span class="loc">No findings above threshold</span></div>';
+
+  const alz = cv.alzheimer_model || {};
+  document.getElementById('alzModelName').textContent = alz.model || 'Model output unavailable';
+  const alzStatusEl = document.getElementById('alzStatus');
+  const alzStage = alz.predicted_stage || 'unknown';
+  alzStatusEl.textContent = alzStage;
+  const alzIsNonDemented = /nondemented/i.test(alzStage.replace(/\s/g, ''));
+  alzStatusEl.style.background = alzIsNonDemented ? 'var(--teal-100)' : 'var(--violet-100)';
+  alzStatusEl.style.color = alzIsNonDemented ? 'var(--teal-500)' : 'var(--violet-500)';
+  setGauge('alzGaugeFill', 'alzGaugeVal', alz.confidence);
+  document.getElementById('alzGaugeFill').style.background = 'var(--violet-500)';
+
+  const strokePositive = stroke.top_finding && !strokeIsNormal;
+  const alzAdvanced = /moderate|severe/i.test(alzStage);
+  document.getElementById('differentialNote').style.display = (strokePositive && alzAdvanced) ? 'flex' : 'none';
+
+  const rawText = (data.agent_analysis && data.agent_analysis.raw_text) || '';
+  const sections = parseAgentSections(rawText);
+
+  document.getElementById('interpEmptyState').style.display = 'none';
+  document.getElementById('interpContent').style.display = 'flex';
+  document.getElementById('interpText').textContent = sections.interpretation || sections.cv_observations || rawText || 'No interpretation returned.';
+  document.getElementById('riskText').textContent = sections.risk_classification || 'Not explicitly classified in the model output.';
+  document.getElementById('uncertaintyText').textContent = sections.uncertainty || 'No uncertainty caveats returned.';
+
+  document.getElementById('evidenceEmptyState').style.display = 'none';
+  const evidenceTextEl = document.getElementById('evidenceText');
+  evidenceTextEl.style.display = 'block';
+  evidenceTextEl.textContent = [sections.evidence, sections.guideline_terms].filter(Boolean).join('\n\n') || 'No retrieved evidence returned.';
+  evidenceToggle.disabled = false;
+
+  document.getElementById('summaryEmptyState').style.display = 'none';
+  const summaryTextEl = document.getElementById('summaryText');
+  summaryTextEl.style.display = 'block';
+  summaryTextEl.textContent = sections.short_answer || rawText || 'No summary returned.';
+  document.getElementById('signoffStrip').style.display = 'flex';
+}
 </script>
 </body>
 </html>
