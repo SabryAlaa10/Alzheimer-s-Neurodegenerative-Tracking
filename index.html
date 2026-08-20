@@ -737,19 +737,20 @@ async function sendStudyForAnalysis(file) {
 
 function parseAgentSections(text) {
   if (!text) return {};
-  // The agent often wraps headers in markdown bold (e.g. "1. **Short Answer:**") and may
-  // use a colon after the header - strip markdown emphasis so the header regexes below
-  // match regardless of formatting, without touching the body text's own wording.
+  // The agent's formatting drifts between runs (numbered "1. Short answer", markdown-bold
+  // "**Short Answer:**", markdown headers "### Short Answer", with or without the number).
+  // Rather than chase every variant, strip emphasis markers and match on the header phrase
+  // with a tolerant prefix of whitespace/#/digits/punctuation only.
   const clean = text.replace(/\*\*/g, '').replace(/__/g, '');
-
+  const prefix = '[ #\\d.):-]*';
   const headers = [
-    { key: 'short_answer', re: /^\s*1[.)]\s*short answer/im },
-    { key: 'cv_observations', re: /^\s*2[.)]\s*cv observations/im },
-    { key: 'evidence', re: /^\s*3[.)]\s*evidence from retrieved context/im },
-    { key: 'interpretation', re: /^\s*4[.)]\s*clinical interpretation/im },
-    { key: 'risk_classification', re: /^\s*5[.)]\s*contraindication/im },
-    { key: 'uncertainty', re: /^\s*6[.)]\s*uncertainty/im },
-    { key: 'guideline_terms', re: /^\s*7[.)]\s*relevant guideline terms/im }
+    { key: 'short_answer', re: new RegExp('^' + prefix + 'short answer', 'im') },
+    { key: 'cv_observations', re: new RegExp('^' + prefix + 'cv observations', 'im') },
+    { key: 'evidence', re: new RegExp('^' + prefix + 'evidence from retrieved context', 'im') },
+    { key: 'interpretation', re: new RegExp('^' + prefix + 'clinical interpretation', 'im') },
+    { key: 'risk_classification', re: new RegExp('^' + prefix + 'contraindication', 'im') },
+    { key: 'uncertainty', re: new RegExp('^' + prefix + 'uncertainty', 'im') },
+    { key: 'guideline_terms', re: new RegExp('^' + prefix + 'relevant guideline terms', 'im') }
   ];
   const matches = headers
     .map(h => ({ key: h.key, m: clean.match(h.re) }))
